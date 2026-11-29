@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="1부터 25까지 순서대로 선택하는 숫자 순서 게임">
-  <title>Project-R | 숫자 순서 게임</title>
+  <title>RankMaster | 숫자 순서 게임</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="css/style.css">
   <script src="js/game.js" defer></script>
@@ -15,11 +15,16 @@
 <body>
   <nav aria-label="화면 이동">
     <button id="nav-home-button" type="button">게임</button>
-    <button id="presentation-button" type="button">발표용 랭킹</button>
+    <button id="nav-ranking-button" type="button">랭킹</button>
   </nav>
+  <p id="storage-warning" class="form-error center" role="alert" hidden>브라우저 저장소를 사용할 수 없습니다. 새로고침하면 참가자와 미전송 기록이 사라질 수 있습니다.</p>
+  <aside id="pending-panel" class="screen" aria-label="미전송 기록" hidden>
+    <p id="pending-message" role="status"></p>
+    <button id="resend-button" class="wide-button" type="button">기록 다시 전송</button>
+  </aside>
   <main>
     <section id="start-screen" class="screen" aria-labelledby="start-title">
-      <h1 id="start-title">숫자 순서 게임</h1>
+      <h1 id="start-title">RankMaster</h1>
       <p class="center">1부터 25까지 순서대로 누르세요</p>
       <form id="start-form" novalidate>
         <label for="nickname">닉네임</label>
@@ -27,7 +32,7 @@
           spellcheck="false" aria-describedby="nickname-hint nickname-error" required>
         <p id="nickname-hint" class="note">한글·영문·숫자 2~10자</p>
         <p id="nickname-error" class="form-error" role="alert"></p>
-        <button class="wide-button" type="submit">게임 시작</button>
+        <button id="start-button" class="wide-button" type="submit">게임 시작</button>
       </form>
       <p class="center">최고 기록에 도전하세요!</p>
     </section>
@@ -54,12 +59,11 @@
       <h1 id="result-title" tabindex="-1">완료!</h1>
       <p class="center"><span id="result-player"></span> 님</p>
       <p class="center">이번 기록 <strong id="result-time">0.000</strong>초</p>
-      <p class="center">내 최고 기록 —</p>
-      <p class="rank-box">현재 순위 —</p>
+      <p class="center">내 최고 기록 <strong id="personal-best">—</strong></p>
+      <p id="save-status" class="rank-box" role="status" aria-live="polite">저장 대기</p>
       <button id="retry-button" class="wide-button" type="button">다시 도전</button>
       <button id="ranking-button" class="wide-button" type="button">랭킹 보기</button>
       <button id="home-button" class="wide-button" type="button">처음으로</button>
-      <p class="note center">최고 기록과 순위는 서버 연결 후 표시됩니다.<br>현재 기록은 서버에 저장되지 않습니다.</p>
     </section>
 
     <section id="ranking-screen" class="screen" aria-labelledby="ranking-title" hidden>
@@ -72,42 +76,14 @@
             <th scope="col">기록</th>
           </tr>
         </thead>
-        <tbody>
-          <tr>
-            <td colspan="3">랭킹은 서버 연결 후 제공됩니다.</td>
-          </tr>
-        </tbody>
+        <tbody id="ranking-body"></tbody>
       </table>
-      <p class="rank-box">내 순위 — · 기록 —</p>
+      <p id="ranking-status" class="note center" role="status">랭킹 조회 중…</p>
+      <p id="my-ranking" class="rank-box">내 완료 기록 없음</p>
       <button id="ranking-retry-button" class="wide-button" type="button">다시 도전</button>
       <button id="ranking-home-button" class="wide-button" type="button">처음으로</button>
     </section>
 
-    <section id="presentation-screen" class="screen presentation" aria-labelledby="presentation-title" hidden>
-      <h1 id="presentation-title" tabindex="-1">실시간 랭킹</h1>
-      <div class="presentation-layout">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">순위</th>
-              <th scope="col">닉네임</th>
-              <th scope="col">최고 기록</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td colspan="3">랭킹은 서버 연결 후 제공됩니다.</td>
-            </tr>
-          </tbody>
-        </table>
-        <div class="qr-section">
-          <div class="qr-placeholder">QR 코드 영역</div>
-          <p>스캔하고 게임에 참여</p>
-          <p class="note">배포 후 QR 코드 추가 예정</p>
-        </div>
-      </div>
-      <p class="note">기록 자동 갱신은 서버 연결 후 제공됩니다.</p>
-    </section>
     <noscript>
       <p>게임을 실행하려면 JavaScript를 활성화해주세요.</p>
     </noscript>

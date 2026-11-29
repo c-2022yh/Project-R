@@ -2,9 +2,27 @@
   "name": "project-r",
   "version": "0.1.0",
   "private": true,
-  "description": "Project-R 숫자 순서 게임 프론트엔드",
+  "description": "RankMaster 숫자 순서 게임과 Express·PostgreSQL 공통 랭킹",
   "scripts": {
     "start": "node tools/serve.cjs",
-    "test": "node tests/game.test.cjs"
+    "test": "node --test tests/*.test.cjs",
+    "db:init": "node tools/init-db.cjs",
+    "test:db": "node --test tests/db.test.cjs",
+    "dev": "node tools/dev.cjs",
+    "test:local": "node tools/verify-local.cjs",
+    "test:browser": "node tests/browser.e2e.cjs",
+    "dev:db:stop": "node tools/stop-local-db.cjs"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "embedded-postgres": "^18.4.0-beta.17",
+    "playwright": "^1.65.1"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }
