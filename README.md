@@ -29,12 +29,11 @@ PostgreSQL을 설치하거나 호스팅 DB를 생성한 후, DB 관리자 계정
 ```sql
 CREATE USER rankmaster WITH PASSWORD '직접_정한_비밀번호';
 CREATE DATABASE rankmaster OWNER rankmaster;
-CREATE DATABASE rankmaster_test OWNER rankmaster;
 ```
 
 ```powershell
 Copy-Item .env.example .env
-# .env의 DATABASE_URL과 TEST_DATABASE_URL을 본인 DB 주소로 수정
+# .env의 DATABASE_URL을 본인 DB 주소로 수정
 npm.cmd run db:init
 npm.cmd start
 ```
@@ -44,35 +43,11 @@ npm.cmd start
 | 환경변수 | 용도 |
 | --- | --- |
 | `DATABASE_URL` | 서비스용 PostgreSQL 접속 URL |
-| `TEST_DATABASE_URL` | 통합 테스트 전용 DB URL. 테스트가 이 DB의 players 데이터를 삭제함 |
 | `PORT` | HTTP 포트, 기본 4173 |
 | `HOST` | HTTP 바인딩 주소, 기본 0.0.0.0 |
 | `LOCAL_DB_PORT` | `dev` 전용 PostgreSQL 포트, 기본 55432 |
 
 동일 Wi-Fi의 기기에서는 PC의 사설 IP를 확인하고 `http://PC_IP:4173`으로 접속할 수 있습니다. Windows 방화벽에서 개발 서버의 접근 허용이 필요할 수 있습니다. 각 기기의 `localhost`는 서로 다른 기기를 가리킵니다. 외부 접속용 공통 HTTPS 주소는 이후 공개 배포 단계에서 만듭니다.
-
-## 테스트
-
-```powershell
-# 기존 게임 로직과 HTTP 입력/오류 처리. DB 미설정 시 DB 테스트 1개는 SKIP
-npm.cmd test
-
-# 최초 한 번: 브라우저 테스트용 Chromium 설치
-npx.cmd playwright install chromium
-
-# 계정 없이 별도 임시 PostgreSQL을 생성하여 전체 검증
-npm.cmd run test:local
-
-# 직접 준비한 별도 TEST_DATABASE_URL 사용 (.env 자동 읽기)
-npm.cmd run test:db
-# 브라우저 테스트는 환경변수를 직접 설정한 후 실행
-$env:TEST_DATABASE_URL='postgresql://사용자:비밀번호@localhost:5432/rankmaster_test'
-npm.cmd run test:browser
-```
-
-`test:local`은 게임/HTTP/실제 DB 테스트, Chromium 화면 테스트, PostgreSQL 프로세스 재시작 후 데이터 비교를 실행합니다. 테스트 DB 경로를 출력하고 정상 종료합니다. 기존 개발 DB와는 별도 폴더·포트를 사용합니다. `test:browser` 단독 실행 전에는 `test:db`로 테스트 DB의 테이블을 준비하세요. `test:db`에서 TEST_DATABASE_URL이 없으면 SKIP이므로 실제 DB 검증 통과로 해석하면 안 됩니다.
-
-스크린샷은 `test-results/`, 임시 테스트 DB는 `tmp/pg-*`에 저장됩니다. 둘 다 Git 제외 대상입니다. 검증 결과와 한계는 [IMPLEMENTATION_REPORT.md](IMPLEMENTATION_REPORT.md)에 정리했습니다.
 
 ## API
 
@@ -103,8 +78,6 @@ npm.cmd run test:browser
 | `server/db.cjs`, `server/schema.sql` | PostgreSQL 연결·테이블·인덱스 |
 | `tools/serve.cjs`, `tools/init-db.cjs` | 서비스 실행·스키마 초기화 |
 | `tools/dev.cjs`, `tools/local-postgres.cjs` | 계정 없는 로컬 개발 실행 |
-| `tools/verify-local.cjs`, `tests/` | 실제 DB/브라우저를 포함한 검증 |
-| `AI_USAGE.md` | AI 요청 요약과 작성·수정 위치 |
 
 배포 구성은 **Render Web Service + Neon PostgreSQL**입니다. Neon 프로젝트 Project-R과 기본 DB `neondb`는 사용자가 생성했습니다. 실제 접속 정보는 사용자가 환경변수에 설정하며 코드나 GitHub에 넣지 않습니다. 공개 배포와 Neon 실제 연결 검증은 아직 완료하지 않았습니다.
 
@@ -121,7 +94,7 @@ npm.cmd run db:check
 npm.cmd start
 ```
 
-`db:init`는 테이블과 인덱스만 생성하며 기존 기록을 삭제하지 않습니다. `db:check`는 조회만 수행하고 접속 정보는 출력하지 않습니다. `npm run dev`는 별도의 로컬 개발 DB를 사용하므로 **Neon 연결 확인은 npm start**로 진행하세요. `test:db`/`test:browser`에는 운영 `neondb` 주소를 넣지 마세요. 데이터 삭제 테스트는 별도의 테스트 DB/Neon 브랜치에서만 수행합니다.
+`db:init`는 테이블과 인덱스만 생성하며 기존 기록을 삭제하지 않습니다. `db:check`는 조회만 수행하고 접속 정보는 출력하지 않습니다. `npm run dev`는 별도의 로컬 개발 DB를 사용하므로 **Neon 연결 확인은 npm start**로 진행하세요.
 
 ## Render 배포 설정
 
@@ -141,7 +114,7 @@ Render에서 New → Web Service로 저장소와 배포할 브랜치를 연결�
 | Environment: `NODE_ENV` | `production` |
 | Environment: `HOST` | `0.0.0.0` |
 
-`.node-version`으로 Node.js 24를 선택합니다. `PORT`는 Render가 제공하는 값을 사용하므로 직접 지정하지 않아도 됩니다. 시작 명령에서 DB 초기화가 실패하면 웹 서버도 시작하지 않습니다. 재배포 시에도 기존 기록은 유지됩니다. Render에서 별도의 PostgreSQL을 생성하거나 `TEST_DATABASE_URL`을 설정할 필요는 없습니다. 개발용 PostgreSQL과 Playwright는 production 설치에서 제외됩니다.
+`.node-version`으로 Node.js 24를 선택합니다. `PORT`는 Render가 제공하는 값을 사용하므로 직접 지정하지 않아도 됩니다. 시작 명령에서 DB 초기화가 실패하면 웹 서버도 시작하지 않습니다. 재배포 시에도 기존 기록은 유지됩니다. Render에서 별도의 PostgreSQL을 생성할 필요는 없습니다. 개발용 PostgreSQL은 production 설치에서 제외됩니다.
 
 배포 후 `https://발급주소/api/health`가 `{ "status": "ok" }`인지 확인합니다. 이 API는 실제 DB와 players 테이블을 조회하며 연결/테이블 오류 시 503을 반환합니다. 이어서 실제 PC·노트북·스마트폰으로 같은 기본 HTTPS 주소에 접속해 다른 닉네임으로 플레이하고 공통 랭킹에 반영되는지 확인합니다.
 
