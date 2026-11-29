@@ -77,3 +77,20 @@
 - 배포 후 실제 세 기기에 다른 닉네임을 입력해 플레이 → 공통 랭킹 반영 → 재도전 최고 기록 유지 흐름을 촬영하면 제출 영상의 핵심 근거가 된다.
 
 AI 활용 표기는 [AI_USAGE.md](AI_USAGE.md), 설치·실행 절차는 [README.md](README.md)를 참고한다.
+
+## Neon·Render 연결 준비 추가 (2026-11-30)
+
+사용자가 Neon Project-R 프로젝트와 기본 DB neondb를 생성했고, pooled URL을 DATABASE_URL에 직접 설정하기로 했다. Render 배포를 선택했다. 이번 변경은 접속 정보 하드코딩 없이 기존 pg Pool을 유지하고 앱 측 최대 연결 5개와 선택적 SCRAM 채널 바인딩을 적용했다.
+
+- `render.yaml`: Free Node Web Service, production 의존성만 설치, 시작 시 테이블 초기화, DATABASE_URL 사용자 입력, `/api/health` 상태 확인.
+- `.node-version`: Node.js 24 선택 (로컬 검증 환경과 같은 주 버전).
+- `server/app.cjs`: DB/players 테이블 조회가 성공해야 200을 반환하는 `/api/health` 추가.
+- `tools/check-db.cjs`: 운영 데이터 변경 없이 연결·테이블을 확인하는 `npm run db:check` 추가.
+- `.env.example`, `README.md`: Neon pooled URL 형식, neondb 유지, Render 설정과 실제 연결 절차 안내.
+- `tests/server.test.cjs`, `tests/db.test.cjs`: 상태 API 성공/실패 및 실제 DB 연결 확인 추가.
+
+이번 전체 로컬 검증: `npm run test:local` 종료 코드 0, Node 테스트 14 통과/실패 0/SKIP 0, 브라우저 시나리오 모두 통과, PostgreSQL 프로세스 재시작 후 8명 데이터 유지. 로그는 `test-results/neon-render-local.txt`, 해당 실행 DB는 `tmp/pg-0dLPTx`에 보관했다. 별도 폴더에서 `npm ci --omit=dev` 설치와 production 런타임 모듈 로딩도 성공했다.
+
+**미검증:** 사용자의 실제 Neon pooled 연결(네트워크·TLS·채널 바인딩), Render 서비스 생성과 Blueprint 실제 적용, 공개 HTTPS 주소의 기기 간 시연. 접속 정보는 출력하거나 저장소에 추가하지 않았으며, 공개 배포나 GitHub push도 수행하지 않았다. 운영 주소를 설정한 뒤 README의 `db:init → db:check → npm start` 또는 Render 시작 명령으로 확인해야 한다.
+
+기존 보고서의 “운영 PostgreSQL 미생성/서비스 미선정”은 당시 상태다. 현재 Neon 생성은 사용자가 완료했고 Render로 서비스가 결정되었으며, 실제 연결과 배포만 남아 있다.

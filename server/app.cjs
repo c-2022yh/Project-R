@@ -8,6 +8,11 @@ function createApp(pool, logger = console) {
   app.disable('x-powered-by');
   app.use('/api', (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
   app.use(express.json({ limit: '2kb' }));
+  // Render 배포 상태 확인: DB 연결과 테이블 준비가 모두 되어야 200을 반환한다.
+  app.get('/api/health', async (req, res) => {
+    await pool.query('SELECT 1 FROM players LIMIT 1');
+    res.json({ status: 'ok' });
+  });
   const invalid = (res, message) => res.status(400).json({ error: { code: 'INVALID_INPUT', message } });
   app.post('/api/players', async (req, res) => {
     const { nickname, playerId } = req.body || {};

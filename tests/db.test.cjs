@@ -30,6 +30,7 @@ test('실제 PostgreSQL: 참가자·최고기록·동시성·동률·재시작',
     await pool.query(await fs.readFile(path.join(__dirname, '../server/schema.sql'), 'utf8'));
     await pool.query('TRUNCATE players');
     await start();
+    assert.equal((await fetch(base + '/api/health')).status, 200);
     await t.test('같은 닉네임의 참가자 분리와 기존 ID 재사용', async () => {
       first = (await post('/api/players', { nickname: '테스터' }, 201)).player;
       second = (await post('/api/players', { nickname: '테스터' }, 201)).player;

@@ -11,7 +11,8 @@
     "dev": "node tools/dev.cjs",
     "test:local": "node tools/verify-local.cjs",
     "test:browser": "node tests/browser.e2e.cjs",
-    "dev:db:stop": "node tools/stop-local-db.cjs"
+    "dev:db:stop": "node tools/stop-local-db.cjs",
+    "db:check": "node tools/check-db.cjs"
   },
   "dependencies": {
     "dotenv": "^18.0.10",

@@ -26,3 +26,9 @@
 | `README.md`, `IMPLEMENTATION_REPORT.md`, `AI_USAGE.md` | 실행·구현·검증·AI 활용 문서 |
 
 기존 핵심 게임 로직 `js/game.js`와 기존 게임 테스트 `tests/game.test.cjs`의 기능은 유지했다. AI는 위 코드 작성과 로컬 테스트 실행에 사용되었고, 실제 기기 간 공개 배포 검증과 최종 영상 촬영은 추후 사용자가 진행해야 한다. 구현 원리와 검증 근거는 `IMPLEMENTATION_REPORT.md`를 함께 참고한다.
+
+## 추가 요청: Neon·Render (2026-11-30)
+
+사용자는 Neon Project-R 프로젝트의 기본 DB neondb와 pooled URL을 사용하고 실제 URL은 DATABASE_URL 환경변수에 직접 설정하겠다고 요청했다. Render로 배포할 계획이다.
+
+AI는 `server/db.cjs`의 연결 수 제한/채널 바인딩, `server/app.cjs`의 상태 확인 API, `tools/check-db.cjs`, `render.yaml`, `.node-version`, 관련 테스트와 `.env.example`·README를 작성/수정했다. 실제 Neon 연결 정보는 코드에 넣지 않았다. 실제 Neon 연결과 Render 배포 검증은 아직 하지 않았으며 이번 테스트는 실제 로컬 PostgreSQL로 수행했다.

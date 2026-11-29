@@ -1,4 +1,4 @@
-﻿# Project-R · RankMaster
+# Project-R · RankMaster
 
 소프트웨어융합개론 웹 게임 프로젝트. 무작위 5×5 숫자판에서 1~25를 순서대로 선택하고, 여러 기기의 참가자별 최고 기록을 공통 랭킹에서 확인합니다.
 
@@ -106,4 +106,45 @@ npm.cmd run test:browser
 | `tools/verify-local.cjs`, `tests/` | 실제 DB/브라우저를 포함한 검증 |
 | `AI_USAGE.md` | AI 요청 요약과 작성·수정 위치 |
 
-공개 배포는 아직 진행하지 않았습니다. 다음 단계에서는 **무료 Node.js 호스팅과 무료 PostgreSQL**을 선택하고, 당시의 무료 조건·휴면 정책·저장 기간을 확인한 뒤 계정 생성, DATABASE_URL 설정, DB 초기화, 공통 HTTPS 주소에서 실제 PC·노트북·스마트폰 검증을 진행합니다. 이때 호스팅 계정과 운영 DB 연결이 필요합니다. 현재는 사용자가 외부 DB를 준비하지 않아도 로컬 구현과 검증이 가능합니다.
+배포 구성은 **Render Web Service + Neon PostgreSQL**입니다. Neon 프로젝트 Project-R과 기본 DB `neondb`는 사용자가 생성했습니다. 실제 접속 정보는 사용자가 환경변수에 설정하며 코드나 GitHub에 넣지 않습니다. 공개 배포와 Neon 실제 연결 검증은 아직 완료하지 않았습니다.
+
+## Neon 연결
+
+Neon 콘솔의 Connect에서 `neondb`와 연결할 역할을 선택하고 **Connection pooling**을 켠 상태로 연결 문자열을 복사합니다. 호스트명에는 `-pooler`가 포함됩니다. 콘솔이 제공하는 SSL 옵션(`sslmode=require` 등)을 유지합니다. 앱은 URL을 그대로 pg Pool에 전달하며 최대 연결 수는 5개입니다. 서버가 제공할 경우 SCRAM 채널 바인딩을 사용합니다. 연결은 서버에서만 수행하며 브라우저에는 URL을 전달하지 않습니다.
+
+실제 연결 문자열은 로컬 `.env`의 `DATABASE_URL` 또는 실행 환경의 `DATABASE_URL`에 설정합니다. 기존 환경변수가 `.env`보다 우선하므로 기존 로컬 주소가 환경변수에 있으면 수정하거나 해제하세요. `neondb`를 `rankmaster`로 바꾸거나 DB를 다시 만들 필요는 없습니다.
+
+```powershell
+# 본인이 DATABASE_URL을 설정한 뒤 실행
+npm.cmd run db:init
+npm.cmd run db:check
+npm.cmd start
+```
+
+`db:init`는 테이블과 인덱스만 생성하며 기존 기록을 삭제하지 않습니다. `db:check`는 조회만 수행하고 접속 정보는 출력하지 않습니다. `npm run dev`는 별도의 로컬 개발 DB를 사용하므로 **Neon 연결 확인은 npm start**로 진행하세요. `test:db`/`test:browser`에는 운영 `neondb` 주소를 넣지 마세요. 데이터 삭제 테스트는 별도의 테스트 DB/Neon 브랜치에서만 수행합니다.
+
+## Render 배포 설정
+
+설정 파일 `render.yaml`을 GitHub에 포함할 수 있도록 추가했습니다. 아직 저장소 push나 공개 배포는 수행하지 않았습니다.
+
+Render에서 New → Web Service로 저장소와 배포할 브랜치를 연결하고 아래 값을 입력합니다. Static Site 대신 Node Web Service를 선택하세요. 또는 New → Blueprint로 저장소의 `render.yaml`을 적용해 같은 설정을 만들 수 있습니다.
+
+| 설정 | 값 |
+| --- | --- |
+| Runtime | Node |
+| Root Directory | 비워 둠 (저장소 루트) |
+| Instance Type | Free |
+| Build Command | `npm ci --omit=dev` |
+| Start Command | `npm run db:init && npm start` |
+| Health Check Path | `/api/health` |
+| Environment: `DATABASE_URL` | 사용자가 Neon의 실제 pooled 연결 문자열 입력 |
+| Environment: `NODE_ENV` | `production` |
+| Environment: `HOST` | `0.0.0.0` |
+
+`.node-version`으로 Node.js 24를 선택합니다. `PORT`는 Render가 제공하는 값을 사용하므로 직접 지정하지 않아도 됩니다. 시작 명령에서 DB 초기화가 실패하면 웹 서버도 시작하지 않습니다. 재배포 시에도 기존 기록은 유지됩니다. Render에서 별도의 PostgreSQL을 생성하거나 `TEST_DATABASE_URL`을 설정할 필요는 없습니다. 개발용 PostgreSQL과 Playwright는 production 설치에서 제외됩니다.
+
+배포 후 `https://발급주소/api/health`가 `{ "status": "ok" }`인지 확인합니다. 이 API는 실제 DB와 players 테이블을 조회하며 연결/테이블 오류 시 503을 반환합니다. 이어서 실제 PC·노트북·스마트폰으로 같은 기본 HTTPS 주소에 접속해 다른 닉네임으로 플레이하고 공통 랭킹에 반영되는지 확인합니다.
+
+Render Free는 15분 동안 요청이 없으면 휴면 상태가 될 수 있고 다시 켜지는 데 약 1분이 걸릴 수 있습니다. 촬영 전에 주소를 열고 상태 확인이 완료된 뒤 게임을 시작하세요. 현재 브라우저 API 제한 시간은 12초이므로 서버가 준비되기 전에 실패하면 준비 후 다시 시작/기록 재전송하면 됩니다.
+
+공식 참고: [Neon pooled 연결](https://neon.com/docs/connect/connection-pooling), [node-postgres SSL/채널 바인딩](https://node-postgres.com/features/ssl), [Render Express 배포](https://render.com/docs/deploy-node-express-app), [Render Blueprint](https://render.com/docs/blueprint-spec), [Render 무료 요금제 제한](https://render.com/docs/free).

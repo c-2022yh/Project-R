@@ -37,5 +37,20 @@ test('DB 장애는 내부 정보 없는 503 JSON으로 응답한다', async () =
     const text = await response.text();
     assert.ok(!text.includes('secret'));
     assert.equal(JSON.parse(text).error.code, 'SERVICE_UNAVAILABLE');
+    const health = await fetch(base + '/api/health');
+    assert.equal(health.status, 503);
+  });
+});
+test('배포 상태 API는 DB 및 테이블 조회 후에만 정상 응답한다', async () => {
+  let queried = false;
+  await serve({ async query(sql) {
+    assert.equal(sql, 'SELECT 1 FROM players LIMIT 1');
+    queried = true;
+    return { rows: [] };
+  } }, async (base) => {
+    const response = await fetch(base + '/api/health');
+    assert.equal(response.status, 200);
+    assert.equal(queried, true);
+    assert.deepEqual(await response.json(), { status: 'ok' });
   });
 });
